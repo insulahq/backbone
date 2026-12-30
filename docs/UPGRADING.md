@@ -87,10 +87,9 @@ ansible-playbook -i inventory/hosts.yml deploy-powerdns.yml --limit <standby>
 - Verify: `dig @<node> <domain> SOA` on both nodes, PowerDNS-Admin login.
 - Rollback: PowerDNS → 5.1.5 (no schema change).
 
-### 2. OpenZiti 1.6.23 + console (ZAC) 4.5.5
+### 2. OpenZiti 1.6.23 + console (ZAC) 4.9.1
 
-Security: router enrollment signs only the router's own identity. The console
-stays on 4.5.5: 4.6 replaced its server, so take it as a step of its own.
+Security: router enrollment signs only the router's own identity.
 
 ```bash
 ansible-playbook -i inventory/hosts.yml deploy-openziti.yml
@@ -98,7 +97,8 @@ ansible-playbook -i inventory/hosts.yml deploy-openziti.yml
 
 - Never via `rolling-update.yml` (now refused).
 - Verify: `test-suite.yml --tags openziti`, console login, routers online.
-- Rollback: 1.6.21 (DB schema unchanged within 1.6.x).
+- Rollback: 1.6.21 (DB schema unchanged within 1.6.x); console 4.5.5 without
+  the `command` line in its compose block.
 
 ### 3. PostgreSQL 18.7 + repmgr 5.5.1 (maintenance window)
 

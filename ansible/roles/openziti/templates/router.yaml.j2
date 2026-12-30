@@ -44,6 +44,10 @@ listeners:
 
 # Edge settings
 edge:
+  # The router's copy of the services and policies it enforces, saved every
+  # 30 s. In a folder of its own: /openziti/router must stay read-only for the
+  # router, or it also stores the controller's address there (gotcha 189).
+  db: /openziti/router-data/model.proto.gzip
   heartbeatIntervalSeconds: 60
   csr:
     country: {{ openziti_pki_country }}

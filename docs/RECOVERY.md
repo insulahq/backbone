@@ -585,7 +585,7 @@ journalctl -u ziti-watchdog.service -n 20  # Should show "FAILOVER COMPLETE"
 # On the preferred primary, manually start
 cd /opt/openziti
 docker compose up -d --force-recreate ziti-controller ziti-console
-rm -f /opt/openziti/router/endpoints
+rm -f /opt/openziti/router/endpoints.yml
 docker compose restart ziti-router
 ```
 
