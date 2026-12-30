@@ -19,7 +19,11 @@
 # below still holds. Never pin below 4.17.0: older start-from-init re-ran
 # CREATE USER ... PASSWORD on every start, and PG logged the failing
 # statement with the DB password in plaintext (gotcha 162).
-zitadel_version: "v4.19.5"
+# v4.23.2: privilege escalation to instance admin through project creation
+# (critical, 4.20.8), project takeover (critical, 4.22.1), Login V1 bypass and
+# several account takeovers (up to 4.23.2). Setup steps 81/82 are quick; no
+# config key changed. Rollback = zitadel dump + v4.19.5 on both nodes.
+zitadel_version: "v4.23.2"
 zitadel_image: "ghcr.io/zitadel/zitadel:{{ zitadel_version }}"
 
 # Allow a version change started from a PG standby to stop the peer's
