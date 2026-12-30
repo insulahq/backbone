@@ -12,7 +12,10 @@
 # uses HostSNI, which is unaffected). 3.7.13 stopped forwarding
 # `Upgrade: h2c`; NetBird is unaffected because its service sets scheme=h2c
 # explicitly. 3.7.15 carries the 3.7.9-3.7.14 security fixes.
-traefik_version: "v3.7.15"
+# 3.7.23 adds a backend connection leak (3.7.14-3.7.16), a path-rule bypass and,
+# through Go 1.27, the h2c stream leak that broke NetBird 0.81+ clients behind
+# Traefik. Stay on 3.7: 3.8 has an open passthrough-vs-wildcard bug (#14484).
+traefik_version: "v3.7.23"
 
 # Installation directory
 traefik_install_dir: /opt/traefik
