@@ -32,6 +32,13 @@ server:
 {% if traefik_container_ipv6 is defined %}
       - "{{ traefik_container_ipv6 }}/128"
 {% endif %}
+    # Senders whose X-Forwarded-For / X-Real-IP the server believes. Left empty
+    # it means everyone, so any container next to it could forge a peer's address.
+    trustedPeers:
+      - "{{ traefik_container_ip }}/32"
+{% if traefik_container_ipv6 is defined %}
+      - "{{ traefik_container_ipv6 }}/128"
+{% endif %}
 
   dnsDomain: "{{ netbird_peer_dns_domain | default('netbird.vpn') }}"
 
