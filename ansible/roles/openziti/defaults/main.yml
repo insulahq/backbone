@@ -22,7 +22,9 @@ openziti_enabled: false
 # 1.6.18), GHSA-q8g9-jc4c-jp6q + GHSA-j952-6x8x-jmj6 (unauthenticated memory
 # exhaustion on the public edge API, fixed 1.6.20 — a prerelease, so take
 # the stable 1.6.21 that carries it).
-openziti_version: "1.6.21"
+# 1.6.23: router enrollment signs only its own identity (GHSA-5m4x-r6jg-v3wq),
+# controller deadlock and router reconnect fixes. DB schema unchanged.
+openziti_version: "1.6.23"
 openziti_controller_image: "openziti/ziti-controller:{{ openziti_version }}"
 openziti_router_image: "openziti/ziti-router:{{ openziti_version }}"
 openziti_cli_image: "openziti/ziti-cli:{{ openziti_version }}"
