@@ -1133,12 +1133,20 @@
     # live instance on the standby accepts subscriptions and delivers nothing
     # (silent failure), so "stopped on standby" is a correctness assertion,
     # not tidiness.
+    # Deployed means its compose file is on the node, as for the watchdog's
+    # fence. ntfy_enabled only steers site.yml and can be unset while ntfy runs.
+    - name: "ntfy | Is ntfy deployed on this node?"
+      stat:
+        path: "{{ ntfy_install_dir | default('/opt/ntfy') }}/docker-compose.yml"
+      register: _t_ntfy_compose
+      tags: [ntfy]
+
     - name: "ntfy | Container state (fencing)"
       community.docker.docker_container_info:
         name: ntfy
       register: _t_ntfy_container
       ignore_errors: true
-      when: ntfy_enabled | default(false) | bool
+      when: _t_ntfy_compose.stat.exists | default(false)
       tags: [ntfy]
 
     - name: "ntfy | Record result — fenced to primary"
@@ -1149,7 +1157,7 @@
               'host': inventory_hostname,
               'passed': ((_t_ntfy_container.container.State.Status | default('')) == 'running')
                         == (inventory_hostname == _pg_primary)}] }}
-      when: ntfy_enabled | default(false) | bool
+      when: _t_ntfy_compose.stat.exists | default(false)
       tags: [ntfy]
 
     # ------------------------------------------------------------------
@@ -1288,7 +1296,7 @@
         ntfy_publish_token: "{{ lookup('file', playbook_dir + '/.generated_secrets/ntfy_publish_token', errors='ignore') | default('', true) | trim }}"
       run_once: true
       no_log: true
-      when: ntfy_enabled | default(false) | bool
+      when: _t_ntfy_compose.stat.exists | default(false)
       tags: [ntfy]
 
     - name: "ntfy | Health endpoint reports healthy"
@@ -1299,7 +1307,7 @@
       register: _t_ntfy_health
       ignore_errors: true
       run_once: true
-      when: ntfy_enabled | default(false) | bool
+      when: _t_ntfy_compose.stat.exists | default(false)
       tags: [ntfy]
 
     - name: "ntfy | Record result — health endpoint"
@@ -1309,7 +1317,7 @@
               'passed': (_t_ntfy_health is success)
                         and ((_t_ntfy_health.json.healthy | default(false)) | bool)}] }}
       run_once: true
-      when: ntfy_enabled | default(false) | bool
+      when: _t_ntfy_compose.stat.exists | default(false)
       tags: [ntfy]
 
     # The server must stay closed: auth-default-access is deny-all, so an
@@ -1325,14 +1333,14 @@
       register: _t_ntfy_anon
       ignore_errors: true
       run_once: true
-      when: ntfy_enabled | default(false) | bool
+      when: _t_ntfy_compose.stat.exists | default(false)
       tags: [ntfy]
 
     - name: "ntfy | Record result — anonymous publish rejected"
       set_fact:
         _cluster_results: "{{ _cluster_results + [{'name': 'ntfy rejects anonymous publish (deny-all)', 'host': 'cluster', 'passed': _t_ntfy_anon is success}] }}"
       run_once: true
-      when: ntfy_enabled | default(false) | bool
+      when: _t_ntfy_compose.stat.exists | default(false)
       tags: [ntfy]
 
     # End-to-end: the provisioned token from the config file must actually
@@ -1355,7 +1363,7 @@
       run_once: true
       no_log: true
       when:
-        - ntfy_enabled | default(false) | bool
+        - _t_ntfy_compose.stat.exists | default(false)
         - ntfy_publish_token | default('') | length > 0
       tags: [ntfy]
 
@@ -1364,7 +1372,7 @@
         _cluster_results: "{{ _cluster_results + [{'name': 'ntfy accepts publish with provisioned token', 'host': 'cluster', 'passed': _t_ntfy_publish is success}] }}"
       run_once: true
       when:
-        - ntfy_enabled | default(false) | bool
+        - _t_ntfy_compose.stat.exists | default(false)
         - ntfy_publish_token | default('') | length > 0
       tags: [ntfy]
 
