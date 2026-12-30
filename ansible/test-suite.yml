@@ -1430,12 +1430,17 @@
   vars:
     _failover_results: []
     # ok|<back>/<total>|<names not back> over the peers connected before the
-    # drill: back = connected with a last_seen after the failover started.
+    # drill: back = its management stream started after the failover did and an
+    # instance with a fresh heartbeat holds it. NetBird 0.83+ keeps this in
+    # peer_connections and management_instances; peers.peer_status_* is frozen.
     _nb_reconverged_sql: >-
       SELECT CASE WHEN bool_and(ok) THEN 'ok' ELSE 'wait' END || '|' || count(*) FILTER (WHERE ok)
       || '/' || count(*) || '|' || coalesce(string_agg(name, ', ') FILTER (WHERE NOT ok), '')
-      FROM (SELECT name, coalesce(peer_status_connected AND peer_status_last_seen >= to_timestamp({{ _fo_start_epoch | default(0) | int }}), false) AS ok
-      FROM peers WHERE id = ANY(string_to_array('{{ _nb_pre_peers | default('') }}', ','))) s
+      FROM (SELECT p.name, coalesce(i.last_seen > now() - interval '5 minutes'
+      AND c.session_started_at >= {{ _fo_start_epoch | default(0) | int }}::bigint * 1000000000, false) AS ok
+      FROM peers p LEFT JOIN peer_connections c ON c.peer_id = p.id
+      LEFT JOIN management_instances i ON i.id = c.instance_id
+      WHERE p.id = ANY(string_to_array('{{ _nb_pre_peers | default('') }}', ','))) s
     # Without the pre-drill peer list or the failover start time the peer
     # checks would measure nothing (or only the stale connected flag): they
     # are then recorded as failed instead of skipped.
@@ -1587,7 +1592,8 @@
         container: postgresql
         command: >-
           psql -U postgres -d netbird -tAc
-          "SELECT coalesce(string_agg(id, ',' ORDER BY id), '') FROM peers WHERE peer_status_connected"
+          "SELECT coalesce(string_agg(c.peer_id, ',' ORDER BY c.peer_id), '') FROM peer_connections c
+          JOIN management_instances i ON i.id = c.instance_id WHERE i.last_seen > now() - interval '5 minutes'"
       register: _pf_nb_peers
       changed_when: false
       ignore_errors: true

@@ -175,6 +175,10 @@ external-endpoints:
 
 # ============================================================================
 # Active monitoring — Gatus probes these endpoints directly
+# Connection: close on every HTTPS check: a reused connection keeps showing the
+# certificate it was opened with, long after a renewal (gotcha 187).
+# 672h = 28 days, as in test-suite: Traefik renews at 30 days left and looks once
+# a day, so a 30-day limit goes red before every renewal.
 # ============================================================================
 endpoints:
 {% for host in groups['dns_servers'] %}
@@ -193,9 +197,11 @@ endpoints:
     url: "https://{{ platform_domain }}"
     client:
       insecure: true
+    headers:
+      Connection: close
     conditions:
       - "[STATUS] < 500"
-      - "[CERTIFICATE_EXPIRATION] > 720h"
+      - "[CERTIFICATE_EXPIRATION] > 672h"
     interval: 2m
 {% if zitadel_domain is defined %}
   - name: "Zitadel IAM Ready"
@@ -203,9 +209,11 @@ endpoints:
     url: "https://{{ zitadel_domain }}/debug/ready"
     client:
       insecure: true
+    headers:
+      Connection: close
     conditions:
       - "[STATUS] == 200"
-      - "[CERTIFICATE_EXPIRATION] > 720h"
+      - "[CERTIFICATE_EXPIRATION] > 672h"
     interval: 2m
 {% endif %}
 {% if netbird_dashboard_domain is defined %}
@@ -214,9 +222,11 @@ endpoints:
     url: "https://{{ netbird_dashboard_domain }}"
     client:
       insecure: true
+    headers:
+      Connection: close
     conditions:
       - "[STATUS] < 500"
-      - "[CERTIFICATE_EXPIRATION] > 720h"
+      - "[CERTIFICATE_EXPIRATION] > 672h"
     interval: 2m
 {% endif %}
 {% if ntfy_enabled | default(false) | bool %}
@@ -228,10 +238,12 @@ endpoints:
     url: "https://{{ ntfy_domain | default('ntfy.' + platform_domain) }}/v1/health"
     client:
       insecure: true
+    headers:
+      Connection: close
     conditions:
       - "[STATUS] == 200"
       - "[BODY].healthy == true"
-      - "[CERTIFICATE_EXPIRATION] > 720h"
+      - "[CERTIFICATE_EXPIRATION] > 672h"
     interval: 2m
 {% endif %}
 {% if uptime_kuma_enabled | default(false) | bool %}
@@ -243,10 +255,12 @@ endpoints:
     url: "https://{{ uptime_kuma_domain | default('monitor.' + platform_domain) }}/api/entry-page"
     client:
       insecure: true
+    headers:
+      Connection: close
     conditions:
       - "[STATUS] == 200"
       - "[BODY].type == entryPage"
-      - "[CERTIFICATE_EXPIRATION] > 720h"
+      - "[CERTIFICATE_EXPIRATION] > 672h"
     interval: 5m
 {% endif %}
   - name: "Status Dashboard"
@@ -254,9 +268,11 @@ endpoints:
     url: "https://{{ gatus_domain }}/health"
     client:
       insecure: true
+    headers:
+      Connection: close
     conditions:
       - "[STATUS] == 200"
-      - "[CERTIFICATE_EXPIRATION] > 720h"
+      - "[CERTIFICATE_EXPIRATION] > 672h"
     interval: 5m
 {% if openziti_enabled | default(false) | bool %}
   - name: "OpenZiti Edge API"
@@ -264,19 +280,23 @@ endpoints:
     url: "https://{{ openziti_domain | default('ziti.' + platform_domain) }}/edge/client/v1/version"
     client:
       insecure: true
+    headers:
+      Connection: close
     conditions:
       - "[STATUS] == 200"
-      - "[CERTIFICATE_EXPIRATION] > 720h"
+      - "[CERTIFICATE_EXPIRATION] > 672h"
     interval: 2m
   - name: "OpenZiti Console"
     group: platform
     url: "https://{{ openziti_domain | default('ziti.' + platform_domain) }}"
     client:
       insecure: true
+    headers:
+      Connection: close
     conditions:
       # Not "< 500": the node without the controller answers 404, and that
       # passed while the name pointed there (gotcha 180).
       - "[STATUS] == 200"
-      - "[CERTIFICATE_EXPIRATION] > 720h"
+      - "[CERTIFICATE_EXPIRATION] > 672h"
     interval: 5m
 {% endif %}

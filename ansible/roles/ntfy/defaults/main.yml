@@ -30,7 +30,10 @@
 # `UPDATE schema_version SET version = 15 WHERE store = 'message'`.
 # Skip v2.29.0 (PostgreSQL memory growth) and v2.31.0 (since= reconnects
 # read whole topics) — both fixed in later releases.
-ntfy_version: "v2.32.0"
+# v2.38.4: visitor addresses can no longer be forged with X-Forwarded-For
+# (2.38.2), web push fixes. User schema 9 -> 11, additive. An invalid config
+# that used to start fails at startup since 2.36.
+ntfy_version: "v2.38.4"
 ntfy_image: "binwiederhier/ntfy:{{ ntfy_version }}"
 
 # Installation directory (under /opt — covered by the backup role's sweep)

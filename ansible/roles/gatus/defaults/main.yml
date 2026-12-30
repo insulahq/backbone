@@ -9,7 +9,7 @@
 # v5.37.0: additive config only (store-cookies, DNS TXT, Zulip topic); no
 # storage/SQL or push-API changes. Monitoring-only blast radius; rollback =
 # old image.
-gatus_version: "v5.37.0"
+gatus_version: "v5.38.0"
 gatus_image: "ghcr.io/twin/gatus:{{ gatus_version }}"
 
 # Installation directory

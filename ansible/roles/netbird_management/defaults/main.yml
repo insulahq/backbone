@@ -17,13 +17,18 @@
 # client local root via the daemon socket (GHSA-qcpp-8vwj-hhwr, client
 # 0.76.0). DB migrations 0.75-0.80 are additive (public_id columns/indexes),
 # but there is no supported downgrade — pg_dump netbird, netbird_dex and
-# netbird_events first. HOLD 0.81.x: 0.81.3 clients loop on signal
-# registration behind Traefik h2c (netbirdio/netbird discussion #8278 — this
-# exact topology) and the 0.81 reverse proxy never reconnects to rebooted
-# peers (#8244). Migrations run wherever the new image starts first, so
+# netbird_events first. Migrations run wherever the new image starts first, so
 # upgrade the actual PG primary first (docs/UPGRADING.md).
-netbird_server_version: "0.80.0"
-netbird_dashboard_version: "v2.94.0"
+# 0.85.2: 0.81.x was skipped (0.81.3 clients loop on signal registration behind
+# Traefik h2c, discussion #8278: fixed by Traefik 3.7.17+ and by 0.83 clients).
+# Since 0.83 a peer's connection state lives in peer_connections joined to
+# management_instances; the peer_status_connected/_last_seen/_session_started_at
+# columns of "peers" are frozen. The reverse proxy still does not reconnect to
+# rebooted peers (#8244), which matters once proxy services exist.
+# HOLD 0.86.0/0.86.1: header-auth lockout per source IP and open reports about
+# Windows exit nodes.
+netbird_server_version: "0.85.2"
+netbird_dashboard_version: "v2.103.1"
 
 # Deployment directory
 netbird_install_dir: /opt/netbird

@@ -15,7 +15,8 @@ uptime_kuma_enabled: false
 # role and test-suite read the admin count from that file. The data lives
 # only on uptime_kuma_node: after a rebuild, restore it from backup
 # (docs/RECOVERY.md Scenario 3, pitfall 5).
-uptime_kuma_version: "2.5.8"
+# 2.5.13: cache poisoning through the public RSS pages, admin-only code execution.
+uptime_kuma_version: "2.5.13"
 uptime_kuma_image: "louislam/uptime-kuma:{{ uptime_kuma_version }}"
 
 # Installation

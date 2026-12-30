@@ -12,8 +12,9 @@
 # is handled via enable-lua-record-updates in pdns.conf.
 # 5.1.5: security — CVE-2026-52682 (crafted packet → CPU/memory exhaustion,
 # fixed 5.1.4) and CVE-2026-73206 (name-decompression DoS, fixed 5.1.5).
+# 5.1.8: webserver DoS (advisory 2026-14, fixed 5.1.7).
 powerdns_version: "5.1"
-powerdns_image: "powerdns/pdns-auth-51:5.1.5"
+powerdns_image: "powerdns/pdns-auth-51:5.1.8"
 # PowerDNS-Admin v0.5+ (project revived after v0.4.2): security fixes
 # (session fixation, privilege escalation, API-key hash leak, OIDC XSS).
 # The entrypoint runs `flask db upgrade` on every start — the Alembic
@@ -21,6 +22,9 @@ powerdns_image: "powerdns/pdns-auth-51:5.1.5"
 # change (rollback = restore the dump + the old image). Both nodes share the
 # DB, so deploy the PG primary first — whichever node starts the new image
 # first migrates it under the other node's old instance.
+# HOLD 2026.11.x: on PostgreSQL creating a user returns 500 and zone creation is
+# affected (upstream #1987, fix #1988 not released). Its critical fixes concern
+# LDAP login and published SECRET_KEYs; the role generates a key and LDAP is off.
 powerdns_admin_version: "2026.08.1"
 powerdns_admin_image: "powerdnsadmin/pda-legacy:v{{ powerdns_admin_version }}"
 
