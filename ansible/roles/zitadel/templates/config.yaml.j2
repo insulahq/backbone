@@ -62,6 +62,11 @@ DefaultInstance:
   Features:
     LoginV2:
       Required: false
+  # Nobody creates their own account (Zitadel's default lets anyone). Read only
+  # when the instance is first set up; an existing one is changed in the
+  # console: Default settings > Login Behavior and Security.
+  LoginPolicy:
+    AllowRegister: false
 
 # Force OIDC to use v1 login URLs
 OIDC:
