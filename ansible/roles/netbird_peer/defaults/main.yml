@@ -37,7 +37,7 @@ netbird_selfheal_cooldown_secs: 900  # min seconds between restarts (flap guard)
 # on purpose: netbird_server_version is a netbird_management role default and
 # is not defined in the peer plays — keep this in step with it by hand.
 # Empty = unpinned (latest at install).
-netbird_peer_version: "0.80.0"
+netbird_peer_version: "0.85.2"
 
 # Minimum client version — only used when netbird_peer_version is empty.
 # NOTE: a version floor does NOT prevent the management-reconnect wedge

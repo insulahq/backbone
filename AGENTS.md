@@ -29,18 +29,18 @@ Ansible automation for deploying two fully redundant DNS + VPN mesh servers on t
 |-----------|---------|-------------|
 | OS | Debian 13 | Hardened with nftables + fail2ban |
 | WireGuard | kernel | Infrastructure backbone tunnel, zero-dependency private network |
-| PowerDNS | 5.1.5 | Both nodes Native (read-write), shared PostgreSQL HA backend |
-| Traefik | 3.7.15 | Reverse proxy, DNS-01 ACME via PowerDNS API |
-| PostgreSQL | 18.6 | Streaming replication via repmgr 5.5, auto-failover. Image pinned to a dated build (gotcha 158) |
-| NetBird | 0.80.0 | Combined management+signal+relay, PostgreSQL backend, active-passive DNS, primary-only (fenced, gotchas 149/150) |
-| NetBird Reverse Proxy | 0.80.0 | Public HTTPS ingress to NetBird-mesh services. Sits behind Traefik in TCP-passthrough mode at `*.proxy.<domain>`; terminates TLS itself with ACME TLS-ALPN-01. Version must track the server (0.73.x showed skew breaks it). |
-| Zitadel | 4.19.5 | Central IAM (OIDC/OAuth2), PostgreSQL backend, multi-tenant |
-| Gatus | 5.37.0 | HA monitoring dashboard + alert receiver, PostgreSQL backend |
-| ntfy | 2.32.0 | Push notifications, PostgreSQL backend, primary-only (fenced, gotcha 156). Optional — `ntfy_enabled` |
-| OpenZiti | 1.6.21 | Zero-trust network overlay, active-standby controller, active-active edge routers |
-| Portainer | 2.45.3 | Docker management UI, WireGuard + NetBird access |
-| Uptime Kuma | 2.5.8 | UI-based monitors for user checks, SQLite, on `uptime_kuma_node` only. Optional — `uptime_kuma_enabled` |
-| Restic | 0.19.1 | Incremental backup to SFTP backup server |
+| PowerDNS | 5.1.8 | Both nodes Native (read-write), shared PostgreSQL HA backend |
+| Traefik | 3.7.23 | Reverse proxy, DNS-01 ACME via PowerDNS API |
+| PostgreSQL | 18.7 | Streaming replication via repmgr 5.5, auto-failover. Image pinned to a dated build (gotcha 158) |
+| NetBird | 0.85.2 | Combined management+signal+relay, PostgreSQL backend, active-passive DNS, primary-only (fenced, gotchas 149/150) |
+| NetBird Reverse Proxy | 0.85.2 | Public HTTPS ingress to NetBird-mesh services. Sits behind Traefik in TCP-passthrough mode at `*.proxy.<domain>`; terminates TLS itself with ACME TLS-ALPN-01. Version must track the server (0.73.x showed skew breaks it). |
+| Zitadel | 4.23.2 | Central IAM (OIDC/OAuth2), PostgreSQL backend, multi-tenant |
+| Gatus | 5.38.0 | HA monitoring dashboard + alert receiver, PostgreSQL backend |
+| ntfy | 2.38.4 | Push notifications, PostgreSQL backend, primary-only (fenced, gotcha 156). Optional — `ntfy_enabled` |
+| OpenZiti | 1.6.23 | Zero-trust network overlay, active-standby controller, active-active edge routers |
+| Portainer | 2.45.6 | Docker management UI, WireGuard + NetBird access |
+| Uptime Kuma | 2.5.13 | UI-based monitors for user checks, SQLite, on `uptime_kuma_node` only. Optional — `uptime_kuma_enabled` |
+| Restic | 0.20.0 | Incremental backup to SFTP backup server |
 
 ### Maintenance Automation
 
@@ -438,6 +438,7 @@ Lessons from deployment. These explain **why** the code is written a specific wa
 | 185 | **A WireGuard-only partition promoted the standby: promote-check tested internet access, not whether the primary was down.** In the partition drill (all IPv4 between the nodes blocked, IPv6 intact) ns2 still reached 8.8.8.8, so promote-check passed and ns2 promoted while ns1 kept serving. With gotcha 183 fixed, the split-brain rule then demotes the lower timeline: ns1, the node that stayed primary, and its writes since the partition are rolled back. | The standby's `pg-role-watchdog` (host, 30 s timer) asks the peer's PowerDNS on its public IPv4 and IPv6 for a random name under the platform domain (`+norecurse`). PowerDNS reads through the peer's pgproxy and a random name misses every cache, so an authoritative NOERROR/NXDOMAIN means the peer's database serves. The watchdog writes the time into `/tmp/peer-db-serves-publicly` in the PG container, which has no IPv6, curl or dig; promote-check refuses while it is under 60 s old. repmgrd reruns the election every `election_rerun_interval` (15 s): a primary that really goes down answers SERVFAIL or nothing, the marker goes, and the next election promotes. While WireGuard alone is down the standby's PowerDNS cannot reach the primary's database and fails its queries; resolvers use the other nameserver. The wrapper writes promote-check when the container starts. test-suite checks that both containers' promote-check reads the marker and that the standby's is fresh. |
 | 186 | **Clients still connected to the node without the OpenZiti controller got 404s.** Traefik's routes for `ziti.<domain>` came from the controller's and console's Docker labels, so only the node running those containers had them. A keep-alive connection opened before the controller moved (Gatus after a failback, until its connections were cut by hand), or a client with the old record cached, reached a Traefik with no route for the name. | The traefik role's `dynamic.yml` defines `ziti-api-ha` and `ziti-console-ha`, which outrank the label routers, with failover services: the local controller and console (health-checked by container name, `unhealthyInterval` 30 s), and while they are down the peer's over WireGuard (Edge API on the peer's WireGuard IP, the console now published there on `openziti_console_port`). The fallbacks dial containers, not the peer's Traefik, so two nodes without a controller cannot forward to each other. `X-Ziti-Local-Only: 1` on `/edge` selects the local controller only. The standby's ziti-watchdog sends it when it checks whether the preferred primary serves publicly; otherwise a preferred primary whose controller is down would answer from the standby's own. The common role's DOCKER-USER chain filters containers' outbound traffic as well, so its drop for 8441 (meant for public access to the published port) also cut the fallback; `-o wg0 -j RETURN` lets containers reach the peer. `dynamic.yml` is a single-file bind mount, so changing it restarts Traefik. test-suite: on each node the Edge API and console answer 200 through its own Traefik, and the local-only probe answers 200 only on the controller's node. |
 | 187 | **Gatus's certificate checks went red at every renewal and stayed red after it.** Two causes. Gatus reuses its connection between checks, and a TLS connection keeps the certificate it was opened with, so after the renewal it went on reporting the old one's shrinking expiry until its container restarted (gotcha 165). And the limit was 720 h, exactly when Traefik starts to renew; Traefik looks once a day, so the checks turned red hours before the renewal. | Every HTTPS check sends `Connection: close`, so each one opens a new connection (reproduced with Gatus 5.37.0 against a server that swaps its certificate: without the header the old expiry stays, with it the next check sees the new one). The limit is 672 h (28 days), as in test-suite. A new HTTPS endpoint in `config.yaml.j2` needs both. |
+| 188 | **NetBird 0.83 moved the connection state out of `peers`.** `peer_status_connected`, `_last_seen` and `_session_started_at` stay in the table but freeze at the upgrade, so a query on them keeps showing the peers of that moment as connected. The failover suite read them and would have reported peers as never coming back. | A peer is connected when its `peer_connections.instance_id` names a `management_instances` row with a heartbeat (`last_seen`) under 5 minutes old; `session_started_at` (Unix nanoseconds, needs `bigint`) says when its current stream began. The suite uses both. Where gotchas 148 and 150 name `peer_status_last_seen`, read these tables. |
 
 ---
 

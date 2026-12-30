@@ -14,12 +14,12 @@ Two Debian 13 servers (`ns1` and `ns2`) with automatic failover, encrypted backu
 | **PowerDNS 5.1** | Authoritative DNS, Native mode (read-write on both nodes), PostgreSQL HA backend |
 | **Traefik 3.7** | Reverse proxy with automatic TLS via DNS-01 ACME, rate limiting |
 | **PostgreSQL 18** | Streaming replication with repmgr 5.5, auto-failover (~60s), split-brain prevention |
-| **NetBird 0.80.0** | WireGuard VPN mesh (management + signal + relay), embedded Dex IdP |
+| **NetBird 0.85.2** | WireGuard VPN mesh (management + signal + relay), embedded Dex IdP |
 | **Zitadel** | Central IAM (OIDC/OAuth2) for service authentication |
 | **Gatus** | HA monitoring dashboard, active health checks, multi-channel alerting |
-| **ntfy 2.32.0** | Optional self-hosted push notifications, PostgreSQL backend, fenced to the PG primary |
+| **ntfy 2.38.4** | Optional self-hosted push notifications, PostgreSQL backend, fenced to the PG primary |
 | **Portainer** | Docker management UI (VPN-only access) |
-| **OpenZiti 1.6.21** | Zero-trust network overlay, active-standby controller, active-active edge routers |
+| **OpenZiti 1.6.23** | Zero-trust network overlay, active-standby controller, active-active edge routers |
 | **Uptime Kuma** | Optional UI-based monitoring for user-managed checks (supplements Gatus) |
 | **Restic** | Encrypted incremental backups to SFTP or S3-compatible storage |
 | **OS hardening** | nftables firewall, fail2ban, SSH hardening, Docker CE |

@@ -16,16 +16,16 @@ Two-node active-passive backbone with full HA:
 
 | Service | Version | Both Nodes |
 |---------|---------|:----------:|
-| PostgreSQL + repmgr | 18.6 + 5.5 | Yes |
-| PowerDNS (Native mode) | 5.1.5 | Yes |
-| Traefik | 3.7.15 | Yes |
-| NetBird (management + mesh) | 0.80.0 | Yes |
-| Zitadel IAM | 4.19.5 | Yes |
-| Gatus monitoring | 5.37.0 | Yes |
-| ntfy (optional) | 2.32.0 | Yes (fenced to primary) |
-| Portainer | 2.45.3 | Yes |
-| Uptime Kuma (optional) | 2.5.8 | No (`uptime_kuma_node` only) |
-| Restic backup | 0.19.1 | Yes |
+| PostgreSQL + repmgr | 18.7 + 5.5 | Yes |
+| PowerDNS (Native mode) | 5.1.8 | Yes |
+| Traefik | 3.7.23 | Yes |
+| NetBird (management + mesh) | 0.85.2 | Yes |
+| Zitadel IAM | 4.23.2 | Yes |
+| Gatus monitoring | 5.38.0 | Yes |
+| ntfy (optional) | 2.38.4 | Yes (fenced to primary) |
+| Portainer | 2.45.6 | Yes |
+| Uptime Kuma (optional) | 2.5.13 | No (`uptime_kuma_node` only) |
+| Restic backup | 0.20.0 | Yes |
 
 ---
 
