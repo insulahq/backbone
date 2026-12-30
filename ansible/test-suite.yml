@@ -1246,6 +1246,30 @@
       run_once: true
       tags: [zitadel]
 
+    # Zitadel answers 200 with an error page when registration is off, so the
+    # password field decides. The organisation page has its own switch (gotcha 193).
+    - name: "Zitadel | Request the public sign-up pages"
+      uri:
+        url: "{{ _zitadel_url }}/ui/login/{{ item }}"
+        status_code: [200, 404]
+        return_content: true
+        validate_certs: true
+        timeout: 10
+      register: _t_zitadel_signup
+      ignore_errors: true
+      run_once: true
+      loop: [register, register/org]
+      tags: [zitadel]
+
+    - name: "Zitadel | Record result — nobody can sign up on their own"
+      set_fact:
+        _cluster_results: "{{ _cluster_results + [{'name': 'Zitadel ' ~ item.item ~ ' page closed', 'host': 'cluster', 'passed': item is success and 'register-password' not in (item.content | default('register-password'))}] }}"
+      run_once: true
+      loop: "{{ _t_zitadel_signup.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      tags: [zitadel]
+
     # ------------------------------------------------------------------
     # Gatus Service Tests
     # ------------------------------------------------------------------

@@ -28,7 +28,9 @@ services:
     labels:
       - traefik.enable=true
       # Main router — handles console UI, APIs, OIDC endpoints, login UI
-      - traefik.http.routers.zitadel.rule=Host(`{{ zitadel_domain }}`)
+      # Nobody creates their own organisation: Zitadel serves that page on an
+      # existing instance until its API is told otherwise (gotcha 193).
+      - traefik.http.routers.zitadel.rule=Host(`{{ zitadel_domain }}`) && !PathPrefix(`/ui/login/register/org`)
       - traefik.http.routers.zitadel.entrypoints=websecure
       - traefik.http.routers.zitadel.tls=true
       - traefik.http.routers.zitadel.middlewares=ratelimit@file
