@@ -14,9 +14,10 @@
 # directory. Changing this value recreates the PG container on the next role
 # run, i.e. it IS a PG minor upgrade: standby first, then switch over, then
 # the old primary (see docs/UPGRADING.md).
-# 5.5.0-20261005 = PostgreSQL 18.6-1.pgdg13+2, repmgr 5.5.0 (same contents as
-# 5.5.0-20261020; the older build is preferred for soak time).
-postgresql_image: "sourcemation/postgres-repmgr:5.5.0-20261005"
+# 5.5.1-20261121 = PostgreSQL 18.7-1.pgdg13+5 (52 CVEs fixed since 18.6, one of
+# them before login), repmgr 5.5.1. 5.5.2 builds change the quoting in the
+# standby clone code this role uses; test a clone before taking one.
+postgresql_image: "sourcemation/postgres-repmgr:5.5.1-20261121"
 
 # Installation directory
 postgresql_install_dir: /opt/postgresql
