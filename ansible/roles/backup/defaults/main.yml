@@ -7,7 +7,8 @@ backup_enabled: true
 
 # Restic configuration — repo format unchanged since v2 (0.14); 0.17+ adds
 # distinct exit codes (10/11/12) which our rc==0 checks are agnostic to.
-restic_version: "0.19.1"
+# 0.20.0: restore-side security fixes; repository format unchanged.
+restic_version: "0.20.0"
 restic_install_dir: /usr/local/bin
 restic_config_dir: /etc/restic
 restic_cache_dir: /var/cache/restic
