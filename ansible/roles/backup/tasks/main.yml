@@ -102,13 +102,45 @@
     mode: '0700'
   when: backup_backend == 'sftp'
 
+- name: Check for the backup server SSH key on the control machine
+  stat:
+    path: "{{ restic_ssh_key_src | expanduser }}"
+    get_checksum: false
+  register: _restic_key_local
+  delegate_to: localhost
+  become: false
+  when: backup_backend == 'sftp'
+
+- name: Check for the backup server SSH key on the server
+  stat:
+    path: "{{ restic_ssh_key_path }}"
+    get_checksum: false
+  register: _restic_key_deployed
+  when: backup_backend == 'sftp'
+
+- name: Stop when neither side has the backup server SSH key
+  assert:
+    that: >-
+      _restic_key_local.stat.exists or
+      (_restic_key_deployed.stat.exists and _restic_key_deployed.stat.size > 0)
+    fail_msg: >-
+      No SSH key for the backup server: restic_ssh_key_src does not exist on the
+      control machine and {{ restic_ssh_key_path }} does not exist on this server.
+      Pass the key file with -e restic_ssh_key_src=/path/to/key.
+    quiet: true
+  when: backup_backend == 'sftp'
+
+# Without a key file on the control machine the server keeps the key it has;
+# the SFTP connection test below proves that it still works.
 - name: Deploy backup server SSH private key from control machine
   copy:
-    src: "{{ restic_ssh_key_src }}"
+    src: "{{ restic_ssh_key_src | expanduser }}"
     dest: "{{ restic_ssh_key_path }}"
     mode: '0600'
   no_log: true
-  when: backup_backend == 'sftp'
+  when:
+    - backup_backend == 'sftp'
+    - _restic_key_local.stat.exists
 
 - name: Create SSH config for backup server
   copy:
