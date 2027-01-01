@@ -3,7 +3,7 @@
 
 - name: clear router endpoints cache
   file:
-    path: "{{ openziti_router_dir }}/endpoints"
+    path: "{{ openziti_router_dir }}/endpoints.yml"
     state: absent
   listen: restart openziti
 

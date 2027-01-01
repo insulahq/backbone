@@ -33,9 +33,10 @@ openziti_cli_image: "openziti/ziti-cli:{{ openziti_version }}"
 # silently froze at whatever was current on first deploy). It is public on
 # openziti_domain: < 4.5.3 has an unauthenticated /sso endpoint
 # (GHSA-p7rg-vcfw-3gx7, critical) plus file-read/SSRF (GHSA-mwjf-9478-gjmc,
-# GHSA-37wj-4gv3-98rj). 4.5.5 is the last release before 4.6.0 replaced the
-# console's Node server with a pass-through proxy.
-openziti_console_version: "4.5.5"
+# GHSA-37wj-4gv3-98rj). Since 4.6.0 its server is a pass-through proxy that
+# keeps the admin's session token to itself; the compose file starts it
+# without the deprecated /api layer those holes were in.
+openziti_console_version: "4.9.1"
 openziti_console_image: "openziti/zac:{{ openziti_console_version }}"
 
 # Installation directories

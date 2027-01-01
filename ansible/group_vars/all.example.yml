@@ -259,6 +259,8 @@ backup_sftp_host: <YOUR_SFTP_HOST>
 backup_sftp_path: backups
 # backup_sftp_port: 23  # Hetzner Storage Box uses port 23 (default: 22)
 # restic_ssh_key_src: "~/hosting-platform.key"  # SSH key on control machine
+#                     Only needed for a server that has no key yet; without the file
+#                     a server keeps its deployed key. One run: -e restic_ssh_key_src=/path
 
 # --- S3 backend (any S3-compatible service) ---
 # Uncomment and set backup_backend: s3 to use S3 instead of SFTP

@@ -125,7 +125,7 @@ stand_down_local() {
         log "WARNING: local controller stopped, but its DB could not be copied to ${archive}"
     fi
     find "$STATE_DIR" -maxdepth 1 -type d -name 'stood-down-*' | sort -r | tail -n +4 | xargs -r rm -rf || true
-    rm -f {{ openziti_router_dir }}/endpoints 2>/dev/null || true
+    rm -f {{ openziti_router_dir }}/endpoints.yml 2>/dev/null || true
     (cd "${INSTALL_DIR}" && docker compose restart ziti-router) || log "WARNING: router restart failed"
 }
 
@@ -313,12 +313,12 @@ if check_controller "$PEER_WG_IP"; then
 
     # 6. Restart local router to discover the local controller
     log "Restarting local router to connect to failback controller"
-    rm -f {{ openziti_router_dir }}/endpoints 2>/dev/null || true
+    rm -f {{ openziti_router_dir }}/endpoints.yml 2>/dev/null || true
     cd "${INSTALL_DIR}" && docker compose restart ziti-router
 
     # 7. Restart peer router to discover the failback controller
     ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=yes -i /root/.ssh/peer_key "root@${PEER_WG_IP}" \
-        "rm -f {{ openziti_router_dir }}/endpoints 2>/dev/null || true; cd ${INSTALL_DIR} && docker compose restart ziti-router 2>/dev/null || true" 2>/dev/null || true
+        "rm -f {{ openziti_router_dir }}/endpoints.yml 2>/dev/null || true; cd ${INSTALL_DIR} && docker compose restart ziti-router 2>/dev/null || true" 2>/dev/null || true
 
     # 8. Restart DB sync on peer
     ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=yes -i /root/.ssh/peer_key "root@${PEER_WG_IP}" \
@@ -352,7 +352,7 @@ if [ "$LOCAL_RUNNING" != "true" ]; then
         platform_alert "warning" "OpenZiti-Controller" "No controller was serving; it was started again on ${NODE_NAME}."
         set_state true "controller serves on ${NODE_NAME} (self-healed)"
         # Restart local router to connect to local controller
-        rm -f {{ openziti_router_dir }}/endpoints 2>/dev/null || true
+        rm -f {{ openziti_router_dir }}/endpoints.yml 2>/dev/null || true
         cd "${INSTALL_DIR}" && docker compose restart ziti-router
     else
         log "ERROR: Self-heal failed — controller could not start"
@@ -467,12 +467,12 @@ if check_controller "$LOCAL_WG_IP"; then
     set_state false "controller serves on ${NODE_NAME}: ${PREFERRED_PRIMARY}'s is unreachable (failover)"
 
     # 4. Restart local router so it discovers the local controller.
-    # The router caches controller endpoints in /openziti/router/endpoints
+    # The router caches controller endpoints in /openziti/router/endpoints.yml
     # (from the controller's advertiseAddress). After failover, the cached
     # endpoint points to the dead node. Clear it so the router falls back
     # to ctrl.endpoints from config (which includes 127.0.0.1).
     log "Restarting local router to connect to promoted controller"
-    rm -f {{ openziti_router_dir }}/endpoints 2>/dev/null || true
+    rm -f {{ openziti_router_dir }}/endpoints.yml 2>/dev/null || true
     cd "${INSTALL_DIR}" && docker compose restart ziti-router
 else
     log "ERROR: Controller failed to start after promotion"

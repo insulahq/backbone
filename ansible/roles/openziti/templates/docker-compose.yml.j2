@@ -61,6 +61,9 @@ services:
     image: {{ openziti_console_image }}
     container_name: ziti-console
     restart: "no"
+    # Proxy mode without the deprecated /api layer. The browser's calls go to
+    # /c/<controller>/..., so they do not collide with Traefik's /edge router.
+    command: ["no-legacy"]
     networks:
       - traefik_public
     ports:
@@ -68,10 +71,11 @@ services:
       # its own is stopped (gotcha 186).
       - '{{ wireguard_ip }}:{{ openziti_console_port }}:1408'
     environment:
-      # Public URL — ZAC JavaScript calls the controller API from the browser
+      # The console's server passes sign-ins and API calls on to this URL
       ZAC_CONTROLLER_URLS: "https://{{ openziti_domain }}"
-    mem_limit: 128m
-    memswap_limit: 128m
+      ZAC_REJECT_UNAUTHORIZED: "true"
+    mem_limit: 256m
+    memswap_limit: 256m
     labels:
       - traefik.enable=true
       - traefik.http.routers.ziti-console.rule=Host(`{{ openziti_domain }}`)
@@ -101,6 +105,11 @@ services:
     volumes:
       - {{ openziti_pki_dir }}:/openziti/pki:ro
       - {{ openziti_router_dir }}:/openziti/router
+    # The router's saved services and policies, in memory on purpose: a copy
+    # that outlives a restart can be newer than the DB of a controller promoted
+    # in a failover, and the router would keep it (gotcha 189).
+    tmpfs:
+      - /openziti/router-data:uid=2171,gid=2171,mode=0750,size=32m
     command: ["run", "/openziti/router/router.yaml"]
     healthcheck:
       test: ["CMD", "ziti", "agent", "stats"]
